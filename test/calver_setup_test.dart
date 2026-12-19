@@ -82,4 +82,16 @@ void main() {
       expect(r.apkUrl, endsWith('Waymock-2026.12.19.apk'));
     });
   });
+
+  group('MockStatus.paused', () {
+    test('defaults to not paused', () {
+      expect(MockStatus.fromMap({'active': true}).paused, isFalse);
+    });
+
+    test('reads the paused flag from the service', () {
+      final status = MockStatus.fromMap({'active': true, 'paused': true});
+      expect(status.active, isTrue);
+      expect(status.paused, isTrue);
+    });
+  });
 }

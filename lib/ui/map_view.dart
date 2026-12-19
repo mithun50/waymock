@@ -1165,7 +1165,10 @@ class MapViewState extends State<MapView> with WidgetsBindingObserver {
               const SizedBox(height: 10),
               Align(
                 alignment: Alignment.centerLeft,
-                child: _LiveBadge(navigating: appState.isNavigating),
+                child: _LiveBadge(
+                  navigating: appState.isNavigating,
+                  paused: appState.isPaused,
+                ),
               ),
             ],
           ],
@@ -1493,18 +1496,26 @@ class MapViewState extends State<MapView> with WidgetsBindingObserver {
 }
 
 class _LiveBadge extends StatelessWidget {
-  const _LiveBadge({required this.navigating});
+  const _LiveBadge({required this.navigating, this.paused = false});
 
   final bool navigating;
+  final bool paused;
 
   @override
   Widget build(BuildContext context) {
     final status = Theme.of(context).status;
+    final scheme = Theme.of(context).colorScheme;
+    final background = paused ? scheme.error : status.live;
+    final foreground = paused ? scheme.onError : status.onLive;
     return Semantics(
       liveRegion: true,
-      label: navigating ? 'Route simulation active' : 'Location mocking active',
+      label: paused
+          ? 'Mocking paused, Waymock is not the mock location app'
+          : navigating
+              ? 'Route simulation active'
+              : 'Location mocking active',
       child: Material(
-        color: status.live,
+        color: background,
         borderRadius: BorderRadius.circular(20),
         elevation: 3,
         child: Padding(
@@ -1513,15 +1524,23 @@ class _LiveBadge extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                navigating ? Icons.route : Icons.gps_fixed,
+                paused
+                    ? Icons.pause_circle_outline
+                    : navigating
+                        ? Icons.route
+                        : Icons.gps_fixed,
                 size: 14,
-                color: status.onLive,
+                color: foreground,
               ),
               const SizedBox(width: 7),
               Text(
-                navigating ? 'SIMULATING ROUTE' : 'MOCKING',
+                paused
+                    ? 'PAUSED'
+                    : navigating
+                        ? 'SIMULATING ROUTE'
+                        : 'MOCKING',
                 style: TextStyle(
-                  color: status.onLive,
+                  color: foreground,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: .8,

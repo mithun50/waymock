@@ -19,6 +19,7 @@ First release as Waymock.
 - Architecture, setup, release and contributor documentation
 
 ### Fixed
+- Losing the mock location permission mid-session now pauses mocking and says so (app, notification, tile, widget) instead of silently leaking the real location; it resumes when Waymock is selected again. Android 12+ checks the permission directly, older versions detect it from rejected pushes
 - Route simulation no longer stalls while the route widget downloads its map
 - Dialogs, sheets and empty states scroll instead of overflowing with the
   keyboard open, in landscape, or at large font sizes

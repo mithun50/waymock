@@ -274,6 +274,9 @@ class AppState with ChangeNotifier {
   MockStatus get mockStatus => _mockStatus;
   bool get isNavigating => _mockStatus.active && _mockStatus.mode == 'route';
 
+  /// Mocking is on but Android isn't accepting it right now.
+  bool get isPaused => _mockStatus.active && _mockStatus.paused;
+
   /// Points to draw on the map: the planned route, or the active route
   /// reloaded from disk after an app restart mid-navigation.
   List<LatLng>? get routePolylinePoints =>
@@ -794,7 +797,14 @@ class AppState with ChangeNotifier {
         status.longitude != _mockStatus.longitude ||
         status.remainingSeconds != _mockStatus.remainingSeconds ||
         status.arrived != _mockStatus.arrived ||
+        status.paused != _mockStatus.paused ||
         status.active != _isMocking;
+
+    // The service noticed the permission change before the app did: bring
+    // the setup banner in step.
+    if (status.paused != _mockStatus.paused) {
+      unawaited(refreshMockLocationCheck());
+    }
 
     final wasMocking = _isMocking;
     _mockStatus = status;

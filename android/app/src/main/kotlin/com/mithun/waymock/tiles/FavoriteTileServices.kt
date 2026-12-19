@@ -11,6 +11,7 @@ import android.service.quicksettings.TileService
 import com.mithun.waymock.MockControlActivity
 import com.mithun.waymock.MockController
 import com.mithun.waymock.MockStateStore
+import com.mithun.waymock.MockingService
 
 /**
  * Quick-settings tiles: four slots, each assigned a saved favorite from the
@@ -38,7 +39,11 @@ abstract class BaseFavoriteTileService : TileService() {
             tile.state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
             tile.label = favorite.name
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                tile.subtitle = if (active) "Mocking" else "Off"
+                tile.subtitle = when {
+                    active && MockingService.isPaused() -> "Paused"
+                    active -> "Mocking"
+                    else -> "Off"
+                }
             }
         }
         tile.updateTile()

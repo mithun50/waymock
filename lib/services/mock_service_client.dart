@@ -19,6 +19,11 @@ class MockStatus {
   final bool arrivedFromRoute;
   final String? routeFile;
 
+  /// The session is running but Android stopped letting Waymock mock (the
+  /// mock location app was changed). Apps see the real location until it
+  /// is selected again, when the service resumes by itself.
+  final bool paused;
+
   const MockStatus({
     required this.active,
     this.mode = 'fixed',
@@ -32,6 +37,7 @@ class MockStatus {
     this.arrived = false,
     this.arrivedFromRoute = false,
     this.routeFile,
+    this.paused = false,
   });
 
   static const inactive = MockStatus(active: false);
@@ -49,6 +55,7 @@ class MockStatus {
         arrived: map['arrived'] == true,
         arrivedFromRoute: map['arrivedFromRoute'] == true,
         routeFile: map['routeFile'] as String?,
+        paused: map['paused'] == true,
       );
 }
 

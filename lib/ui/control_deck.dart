@@ -421,12 +421,14 @@ class _PeekBar extends StatelessWidget {
             ? _routeTitle(appState)
             : appState.currentAddress;
 
-    final subtitle = navigating
-        ? '${_duration(appState.mockStatus.remainingSeconds)} left · '
-            '${(appState.mockStatus.progress.clamp(0.0, 1.0) * 100).round()}%'
-        : routeMode
-            ? _routeSubtitle(appState)
-            : _coordinates(appState);
+    final subtitle = appState.isPaused
+        ? 'Paused. Waymock is not the mock location app'
+        : navigating
+            ? '${_duration(appState.mockStatus.remainingSeconds)} left · '
+                '${(appState.mockStatus.progress.clamp(0.0, 1.0) * 100).round()}%'
+            : routeMode
+                ? _routeSubtitle(appState)
+                : _coordinates(appState);
 
     // In route mode the primary action lives in the planner, next to the
     // timing it depends on, a peek-level start would hide what it commits to.

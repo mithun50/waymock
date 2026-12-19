@@ -50,8 +50,18 @@ class MockingService : Service() {
     private var snapshotJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
+    /** True while Android isn't letting Waymock mock (permission revoked
+     *  mid-session). Pushes stop, the UI shows "Paused", and the session
+     *  resumes by itself once Waymock is the mock location app again. */
     @Volatile
-    private var pushFailureAlerted = false
+    private var paused = false
+
+    /** Last Android 12+ permission check (elapsedRealtime) and its result. */
+    private var lastPermissionCheckAt = 0L
+    private var permissionAllowed = true
+
+    /** Last time the providers were re-registered while paused below Android 12. */
+    private var lastReinstallAt = 0L
 
     /** Google Play services' fused provider, which most apps read through.
      *  It blends GPS with Wi-Fi/cell fixes computed inside Play services, so
@@ -82,7 +92,9 @@ class MockingService : Service() {
             return START_NOT_STICKY
         }
 
-        pushFailureAlerted = false
+        paused = false
+        lastPermissionCheckAt = 0L
+        permissionAllowed = true
         if (freshCommand != null) MockStateStore.recordStart(this, freshCommand)
         MockStateStore.setActiveCommand(this, command)
         startForeground(NOTIFICATION_ID, buildNotification(notificationText(command)))
@@ -283,6 +295,7 @@ class MockingService : Service() {
             "speedMps" to 0.0,
             "arrived" to false,
             "arrivedFromRoute" to command.optBoolean("arrivedFromRoute", false),
+            "paused" to false,
         )
 
         job?.cancel()
@@ -292,7 +305,9 @@ class MockingService : Service() {
             installTestProvider(locationManager)
 
             while (isActive) {
-                pushMockLocation(locationManager, lat, lng, bearing = 0f, speedMps = 0f)
+                if (canMock(locationManager)) {
+                    pushMockLocation(locationManager, lat, lng, bearing = 0f, speedMps = 0f)
+                }
                 delay(PUSH_INTERVAL_MS)
             }
         }
@@ -321,7 +336,7 @@ class MockingService : Service() {
             command.put("startedAtMillis", System.currentTimeMillis())
             MockStateStore.setActiveCommand(this, command)
         }
-        val startedAtMillis = command.getLong("startedAtMillis")
+        var startedAtMillis = command.getLong("startedAtMillis")
 
         // Precompute cumulative distances along the polyline.
         val cumulative = DoubleArray(points.size)
@@ -350,8 +365,23 @@ class MockingService : Service() {
             var lastStatusAt = 0L
             var lastNotificationAt = 0L
             var lastWidgetAt = 0L
+            var pausedAtMillis = 0L
             while (isActive) {
                 val nowMillis = System.currentTimeMillis()
+                if (!canMock(locationManager)) {
+                    // Freeze the trip: no pushes, and the paused time is
+                    // added back to the start so the route resumes where it
+                    // stopped instead of jumping ahead.
+                    if (pausedAtMillis == 0L) pausedAtMillis = nowMillis
+                    delay(PUSH_INTERVAL_MS)
+                    continue
+                }
+                if (pausedAtMillis != 0L) {
+                    startedAtMillis += nowMillis - pausedAtMillis
+                    pausedAtMillis = 0L
+                    command.put("startedAtMillis", startedAtMillis)
+                    MockStateStore.setActiveCommand(this@MockingService, command)
+                }
                 val elapsed = (nowMillis - startedAtMillis) / 1000.0
                 val fraction = (elapsed / durationSeconds).coerceIn(0.0, 1.0)
                 val (position, bearing) = positionAlongRoute(
@@ -538,6 +568,7 @@ class MockingService : Service() {
             "speedMps" to speedMps.toDouble(),
             "arrived" to arrived,
             "routeFile" to routeFile,
+            "paused" to paused,
         )
     }
 
@@ -674,9 +705,13 @@ class MockingService : Service() {
         } catch (e: Exception) {
             // Play services unavailable, framework providers were still fed.
         }
-        // Only warn when nothing at all got through: a device that lacks the
-        // network provider is not a misconfiguration.
-        if (!pushedAny && refused) onMockPushRejected()
+        // Below Android 12 a revoked permission shows up as a SecurityException
+        // on push. Only count it when nothing at all got through: a device that
+        // lacks the network provider is not a misconfiguration.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            if (!pushedAny && refused) setPaused(true)
+            else if (pushedAny) setPaused(false)
+        }
     }
 
     private fun buildLocation(
@@ -711,13 +746,58 @@ class MockingService : Service() {
     }
 
     /** Heads-up alert so a rejected mock never fails silently. */
-    private fun onMockPushRejected() {
-        if (pushFailureAlerted) return
-        pushFailureAlerted = true
-        postAlert(
-            "Mock location is NOT working",
-            "Waymock isn't selected as the mock location app in Developer Options. Tap to fix."
-        )
+    /**
+     * Whether a fix should be pushed on this tick.
+     *
+     * Android 12+ can drop pushes from an app that is no longer the mock
+     * location app without throwing, so the app-op is checked directly every
+     * [PERMISSION_CHECK_MS]. Below Android 12 a revoked permission surfaces as
+     * a SecurityException in [pushMockLocation] instead, so pushes keep being
+     * attempted and their result decides; the providers are re-registered now
+     * and then so a re-selected app starts working again.
+     */
+    private fun canMock(locationManager: LocationManager): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (now - lastPermissionCheckAt >= PERMISSION_CHECK_MS) {
+                lastPermissionCheckAt = now
+                val allowed = MockPermission.isAllowed(this)
+                if (allowed && !permissionAllowed) {
+                    // Re-selected: the old test providers may be gone.
+                    installTestProvider(locationManager)
+                }
+                permissionAllowed = allowed
+                setPaused(!allowed)
+            }
+            return permissionAllowed
+        }
+        if (paused && now - lastReinstallAt >= PERMISSION_CHECK_MS) {
+            lastReinstallAt = now
+            installTestProvider(locationManager)
+        }
+        return true
+    }
+
+    /** Enters or leaves the paused state, keeping every surface honest. */
+    private fun setPaused(value: Boolean) {
+        if (paused == value) return
+        paused = value
+        status = status?.plus("paused" to value)
+        val text = MockStateStore.getActiveCommand(this)?.let { notificationText(it) } ?: ""
+        val manager = getSystemService(NotificationManager::class.java)
+        if (value) {
+            updateNotification(text, "Waymock is paused")
+            postAlert(
+                "Waymock is paused",
+                "Waymock is no longer the mock location app, so apps now see your " +
+                    "real location. Select it again in Developer options to resume."
+            )
+        } else {
+            manager?.cancel(ALERT_NOTIFICATION_ID)
+            updateNotification(text)
+        }
+        BaseFavoriteTileService.refreshAll(this)
+        FavoriteWidgetProvider.refreshAll(this)
     }
 
     private fun postAlert(title: String, text: String) {
@@ -817,6 +897,9 @@ class MockingService : Service() {
         /** How often mock fixes are pushed. Faster than 1 Hz so a real fix is
          *  never the most recent one a consumer sees between our updates. */
         private const val PUSH_INTERVAL_MS = 200L
+
+        /** How often Android 12+ re-checks the mock-location permission. */
+        private const val PERMISSION_CHECK_MS = 2000L
         private const val NOTIFICATION_ID = 1
         private const val ALERT_NOTIFICATION_ID = 2
         private const val CHANNEL_ID = "mock_gps_channel"
@@ -831,6 +914,9 @@ class MockingService : Service() {
 
         /** Snapshot for the getMockStatus channel call and for tiles/widgets. */
         fun statusMap(): Map<String, Any?> = status ?: mapOf("active" to false)
+
+        /** Whether the running session is paused for lack of permission. */
+        fun isPaused(): Boolean = status?.get("paused") == true
 
         fun activeFavoriteId(): String? =
             (status?.get("favoriteId") as? String)?.takeIf { it.isNotEmpty() }

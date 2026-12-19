@@ -1,12 +1,10 @@
 package com.mithun.waymock
 
-import android.app.AppOpsManager
 import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.os.Process
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -308,22 +306,5 @@ class MainActivity : FlutterActivity() {
         null
     }
 
-    private fun isMockLocationApp(): Boolean {
-        return try {
-            val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                appOps.unsafeCheckOpNoThrow(
-                    AppOpsManager.OPSTR_MOCK_LOCATION, Process.myUid(), packageName
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                appOps.checkOpNoThrow(
-                    AppOpsManager.OPSTR_MOCK_LOCATION, Process.myUid(), packageName
-                )
-            }
-            mode == AppOpsManager.MODE_ALLOWED
-        } catch (e: Exception) {
-            false
-        }
-    }
+    private fun isMockLocationApp(): Boolean = MockPermission.isAllowed(this)
 }

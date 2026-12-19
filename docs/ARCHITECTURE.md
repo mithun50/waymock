@@ -113,9 +113,10 @@ sequenceDiagram
   loop every 200 ms
     Svc->>OS: setTestProviderLocation + fused setMockLocation
   end
-  alt Android rejects the mock
-    Svc-->>User: heads-up alert, tap to fix
-    Svc->>Svc: stop
+  alt Waymock stops being the mock location app
+    Svc->>Svc: pause (no pushes, route clock frozen)
+    Svc-->>User: "Waymock is paused" alert, tile/widget/app show Paused
+    Note over Svc: resumes by itself once re-selected
   end
   loop every 1 s while UI open
     State->>Main: getMockStatus
@@ -152,6 +153,23 @@ sequenceDiagram
 
 The route widget's map snapshot downloads in its own coroutine so a slow
 network can never stall the 200 ms push loop.
+
+## Losing the mock-location permission mid-session
+
+Android only accepts fixes from the selected mock location app. If the user
+picks another app (or turns Developer options off) while a mock is running,
+the service pauses instead of pretending, and resumes when Waymock is
+selected again. Detection depends on the Android version:
+
+| Android | How it's detected |
+|---|---|
+| 12+ (API 31+) | The service checks the mock-location app-op directly every 2 s (`MockPermission.isAllowed`), because Android 12+ can drop rejected pushes without an error |
+| 11 and below | A `SecurityException` from `setTestProviderLocation` marks the session paused; the first push that succeeds again resumes it. Providers are re-registered every 2 s while paused |
+
+While paused, route progress is frozen: the paused time is added to the
+route's start time (persisted), so the trip continues where it stopped. The
+status map carries `paused: true`, which the app shows as a red PAUSED badge,
+tiles show as "Paused", and the app re-runs its own setup check.
 
 ## Tiles and widgets (no UI)
 

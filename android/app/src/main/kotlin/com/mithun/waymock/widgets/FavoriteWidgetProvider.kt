@@ -11,6 +11,7 @@ import android.widget.RemoteViews
 import com.mithun.waymock.MainActivity
 import com.mithun.waymock.MockControlActivity
 import com.mithun.waymock.MockStateStore
+import com.mithun.waymock.MockingService
 import com.mithun.waymock.R
 
 /**
@@ -71,7 +72,11 @@ class FavoriteWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_name, favorite.name)
                 views.setTextViewText(
                     R.id.widget_status,
-                    if (active) "Mocking · tap to stop" else "Off · tap to mock"
+                    when {
+                        active && MockingService.isPaused() -> "Paused · tap to stop"
+                        active -> "Mocking · tap to stop"
+                        else -> "Off · tap to mock"
+                    }
                 )
                 views.setInt(
                     R.id.widget_root, "setBackgroundResource",
