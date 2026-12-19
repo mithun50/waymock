@@ -1,0 +1,38 @@
+name: waymock
+description: "Waymock: GPS location and route simulation for testing location-aware Android apps."
+publish_to: 'none'
+
+# Calendar versioning: YYYY.M.D+YYYYMMDDNN. Release builds override both
+# from tool/version.sh; see docs/RELEASING.md.
+version: 2026.12.19+2026121900
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  provider: ^6.1.5+1
+  shared_preferences: ^2.3.0
+  geocoding: ^4.0.0
+  permission_handler: ^12.0.1
+  http: ^1.6.0
+  geolocator: ^14.0.3
+  share_plus: ^13.2.0
+  path_provider: ^2.1.6
+  latlong2: ^0.9.1
+  maplibre_gl: ^0.26.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+
+# Launcher icons are vector drawables maintained by hand from
+# branding/waymock-logo.svg (see branding/README.md).
