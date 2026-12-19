@@ -14,7 +14,7 @@ enum _HistoryFilter { all, spots, routes }
 /// Saved locations and mock history in one place: what you keep on top, what
 /// you did underneath.
 ///
-/// Rows are plain, high-contrast list items rather than image cards — they
+/// Rows are plain, high-contrast list items rather than image cards, they
 /// render instantly, work with no connection, and every action is reachable
 /// from an explicit menu rather than a swipe only a sighted mouse-free user
 /// would discover.

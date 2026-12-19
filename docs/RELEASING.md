@@ -32,8 +32,34 @@ touches `lib/`, `android/` or `pubspec.yaml`, and on manual dispatch:
 
 1. `flutter analyze` and `flutter test`
 2. Compute the version
-3. Build a signed universal APK
-4. Publish GitHub release `vYYYY.M.D` with `Waymock-YYYY.M.D.apk` and generated notes
+3. Build signed, shrunk (R8) and obfuscated APKs
+4. Publish GitHub release `vYYYY.M.D` with generated notes and these assets:
+
+| Asset | For |
+|---|---|
+| `Waymock-<v>-arm64-v8a.apk` | Almost all phones |
+| `Waymock-<v>-armeabi-v7a.apk` | Older 32-bit phones |
+| `Waymock-<v>-x86_64.apk` | Emulators, Chromebooks |
+| `Waymock-<v>-universal.apk` | Any device (larger) |
+| `Waymock-<v>.aab` | Google Play upload (not installable directly) |
+
+The in-app updater reads `Build.SUPPORTED_ABIS` and downloads the matching
+APK, falling back to the universal one.
+
+Dart debug symbols (`build/symbols`) are uploaded as the workflow artifact
+`symbols-<v>` for 90 days. To decode an obfuscated stack trace:
+
+```bash
+flutter symbolize -i trace.txt -d symbols/app.android-arm64.symbols
+```
+
+## App size
+
+Release builds enable R8 code and resource shrinking
+(`android/app/build.gradle.kts`, rules in `android/app/proguard-rules.pro`) and
+Dart obfuscation with split debug info. If a release crashes with
+`ClassNotFoundException` or a missing method, add a `-keep` rule for that class
+to `proguard-rules.pro`.
 
 ## Signing secrets
 
@@ -60,5 +86,9 @@ Never commit the keystore or `android/key.properties`. Both are git-ignored.
 
 ```bash
 eval "$(tool/version.sh)"
-flutter build apk --release --build-name="$NAME" --build-number="$CODE"
+flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols \
+  --build-name="$NAME" --build-number="$CODE"
 ```
+
+Without `android/app/upload-keystore.jks` the release build is signed with the
+debug key, which is fine for testing but can't update a CI-signed install.

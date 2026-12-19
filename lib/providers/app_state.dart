@@ -122,7 +122,7 @@ class AppState with ChangeNotifier {
   List<LocationItem> _favorites = [];
 
   /// Favorite id shown on each quick-settings tile ('' when unassigned),
-  /// or null until the user assigns one — tiles then show the first
+  /// or null until the user assigns one, tiles then show the first
   /// favorites in list order, as they always did.
   static const tileSlotCount = 4;
   List<String>? _assignedTileSlots;
@@ -223,7 +223,7 @@ class AppState with ChangeNotifier {
     _pendingWaypointPick = null;
     if (value && _routeOrigin == null && _currentLocation != null) {
       _routeOrigin = _currentLocation;
-      // The placeholder is an instruction, not a place name — fall back to
+      // The placeholder is an instruction, not a place name, fall back to
       // coordinates until the pin has a real label.
       _routeOriginLabel = _currentAddress == _addressPlaceholder
           ? _format(_currentLocation!)
@@ -317,7 +317,7 @@ class AppState with ChangeNotifier {
 
       final status = await _client.getMockStatus();
       if (status.active) {
-        // The service kept mocking while the app was away — reflect it.
+        // The service kept mocking while the app was away, reflect it.
         _isMocking = true;
         _mockStatus = status;
         _currentLocation = LatLng(status.latitude, status.longitude);
@@ -329,7 +329,7 @@ class AppState with ChangeNotifier {
         unawaited(moveToRealLocation());
       }
     } catch (_) {
-      // Never block startup on a failed restore — the map falls back to
+      // Never block startup on a failed restore, the map falls back to
       // whatever was recovered before the failure.
     } finally {
       _startStatusPolling();
@@ -342,7 +342,7 @@ class AppState with ChangeNotifier {
     try {
       await [Permission.location, Permission.notification].request();
     } catch (_) {
-      // Permission plugin unavailable (e.g. tests) — continue without.
+      // Permission plugin unavailable (e.g. tests), continue without.
     }
   }
 
@@ -726,7 +726,7 @@ class AppState with ChangeNotifier {
     notifyListeners();
   }
 
-  /// Long route simulations die if the system puts the app to sleep — ask
+  /// Long route simulations die if the system puts the app to sleep, ask
   /// for the battery-optimization exemption once, on the first route start.
   Future<void> _maybeRequestBatteryExemption() async {
     try {
@@ -776,14 +776,14 @@ class AppState with ChangeNotifier {
     );
   }
 
-  /// Keeps the UI in sync with the native service — covers route progress,
+  /// Keeps the UI in sync with the native service, covers route progress,
   /// the notification Stop button, and quick-settings tiles/widgets changing
   /// the mock while the app is open.
   Future<void> _pollStatus() async {
     final status = await _client.getMockStatus();
 
     // Right after a start call the service may not have published its status
-    // yet — don't let one stale "inactive" reading flicker the UI.
+    // yet, don't let one stale "inactive" reading flicker the UI.
     if (!status.active && DateTime.now().isBefore(_ignoreInactiveUntil)) {
       return;
     }
@@ -858,7 +858,7 @@ class AppState with ChangeNotifier {
           .toList();
       notifyListeners();
     } catch (_) {
-      // File gone — navigation still works, just without the polyline.
+      // File gone, navigation still works, just without the polyline.
     } finally {
       _reloadingActiveRoute = false;
     }

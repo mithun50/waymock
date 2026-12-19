@@ -26,7 +26,7 @@ class OffscreenPinIndicator extends StatelessWidget {
   final double angle;
   final String distanceLabel;
 
-  /// Short badge text — a stop number, "Start", "End" — or empty for a plain
+  /// Short badge text (a stop number, "Start", "End") or empty for a plain
   /// direction pill.
   final String label;
   final Color color;

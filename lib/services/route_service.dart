@@ -26,7 +26,7 @@ class RouteException implements Exception {
   String toString() => message;
 }
 
-/// Road routing backed by the public OSRM server (router.project-osrm.org) —
+/// Road routing backed by the public OSRM server (router.project-osrm.org),
 /// free, keyless, OpenStreetMap-based driving routes.
 class RouteService {
   final http.Client _client = http.Client();

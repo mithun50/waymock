@@ -4,7 +4,7 @@ import 'package:waymock/utils/constants.dart';
 
 /// Offers a newer release: update now, or later.
 ///
-/// Ticking "don't remind me again today" snoozes the prompt until tomorrow —
+/// Ticking "don't remind me again today" snoozes the prompt until tomorrow,
 /// the app still checks on the next launch, it just stays quiet.
 class UpdateDialog extends StatefulWidget {
   const UpdateDialog({
@@ -24,7 +24,7 @@ class UpdateDialog extends StatefulWidget {
   /// build, so the dialog offers it rather than asserting you are behind.
   final bool comparable;
 
-  /// False when the user asked to check for updates themselves — snoozing a
+  /// False when the user asked to check for updates themselves, snoozing a
   /// prompt you opened on purpose makes no sense.
   final bool allowSnooze;
 
@@ -69,7 +69,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
   Future<void> _update() async {
     final release = widget.release;
 
-    // No APK attached to the release — send the user to the page instead of
+    // No APK attached to the release, send the user to the page instead of
     // pretending we can install it.
     if (!release.hasApk) {
       await widget.service.platform.openUrl(release.pageUrl);

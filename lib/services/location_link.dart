@@ -35,7 +35,7 @@ class LinkShortUrl extends LinkResult {
   final Uri url;
 }
 
-/// Nothing usable — [reason] says why, in words fit for the user.
+/// Nothing usable, [reason] says why, in words fit for the user.
 class LinkInvalid extends LinkResult {
   const LinkInvalid(this.reason, {this.unsupportedSite = false});
 
@@ -268,7 +268,7 @@ class LocationLinkParser {
       }
     }
 
-    // The map viewport (/@lat,lng,zoom) — the best there is for a link that
+    // The map viewport (/@lat,lng,zoom), the best there is for a link that
     // only names a place; otherwise fall back to looking the name up.
     final viewport =
         RegExp(r'@([-+]?\d+(?:\.\d+)?),([-+]?\d+(?:\.\d+)?)').firstMatch(path);

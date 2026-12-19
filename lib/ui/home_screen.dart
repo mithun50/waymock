@@ -247,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onHistorySelected(MockHistoryEntry entry) {
     if (entry.isRoute) {
-      // A route summary carries no stored geometry — just return to the map.
+      // A route summary carries no stored geometry, just return to the map.
       setState(() => _index = 0);
       return;
     }

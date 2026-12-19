@@ -100,7 +100,7 @@ abstract class BaseFavoriteTileService : TileService() {
                 try {
                     requestListeningState(context, ComponentName(context, tileClass))
                 } catch (e: Exception) {
-                    // Quick settings unavailable — ignore.
+                    // Quick settings unavailable, ignore.
                 }
             }
         }

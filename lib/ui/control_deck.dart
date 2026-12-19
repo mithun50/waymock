@@ -14,7 +14,7 @@ import 'package:share_plus/share_plus.dart';
 /// The deck docked to the bottom of the map.
 ///
 /// It behaves like a bottom sheet with three stops. **Peek** is a single bar:
-/// what will be mocked, and one round button to start or stop it — the
+/// what will be mocked, and one round button to start or stop it, the
 /// common case never needs more. **Half** adds the full controls for the
 /// active mode while keeping most of the map in view. **Full** lets a long
 /// itinerary use most of the screen. Drag anywhere on the deck to move
@@ -77,7 +77,7 @@ class _ControlDeckState extends State<ControlDeck> {
     return box != null && box.hasSize ? box.size.height : 0;
   }
 
-  /// Body height allowed at each stage. Half keeps the map the hero — route
+  /// Body height allowed at each stage. Half keeps the map the hero, route
   /// mode a little more so, since the itinerary only means something next to
   /// the line it describes. Full stops short of the search bar.
   double _halfCap(bool routeMode) => math.min(
@@ -429,7 +429,7 @@ class _PeekBar extends StatelessWidget {
             : _coordinates(appState);
 
     // In route mode the primary action lives in the planner, next to the
-    // timing it depends on — a peek-level start would hide what it commits to.
+    // timing it depends on, a peek-level start would hide what it commits to.
     final canActFromPeek = !routeMode || navigating;
 
     return InkWell(
@@ -1054,8 +1054,8 @@ class _Itinerary extends StatelessWidget {
   }
 
   /// Tapping a waypoint arms it for a map tap; tapping the armed waypoint
-  /// again opens the search instead. That way the common case — "somewhere
-  /// about here" — needs one tap and no typing, while naming a place is still
+  /// again opens the search instead. That way the common case, "somewhere
+  /// about here", needs one tap and no typing, while naming a place is still
   /// one tap further.
   Future<void> _pick(
     BuildContext context,

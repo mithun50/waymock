@@ -32,7 +32,7 @@ class MapStyle {
   /// Whether this style has a `buildings` layer the 3D toggle can extrude.
   final bool supports3d;
 
-  /// Whether the style renders a dark basemap — drives the contrast of the
+  /// Whether the style renders a dark basemap, drives the contrast of the
   /// overlays drawn on top of it.
   final bool isDark;
 
@@ -107,7 +107,7 @@ class MapStyle {
     return darkTheme ? _dark : _light;
   }
 
-  /// Esri's World Imagery wrapped in a minimal MapLibre raster style — the
+  /// Esri's World Imagery wrapped in a minimal MapLibre raster style, the
   /// tile service is keyless but publishes no style document of its own.
   static final String _satelliteStyleJson = jsonEncode({
     'version': 8,

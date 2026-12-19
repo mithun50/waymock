@@ -6,7 +6,7 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Local signing credentials (gitignored — see android/key.properties.example).
+// Local signing credentials (gitignored, see android/key.properties.example).
 // CI supplies STORE_PASSWORD/KEY_PASSWORD/KEY_ALIAS as env vars instead.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
@@ -47,9 +47,22 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // Contributors without the release keystore still get a working
+            // (debug-signed) release build; CI always has the real key.
+            val releaseKeystore = signingConfigs.getByName("release").storeFile
+            signingConfig = if (releaseKeystore?.exists() == true) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+            // R8: strip unused code and resources. Plugins ship their own
+            // keep rules; app-specific ones live in proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

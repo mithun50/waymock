@@ -23,7 +23,7 @@ class AppRelease {
   /// The tag exactly as GitHub published it, e.g. "v2026-07-29-19".
   final String tag;
 
-  /// Normalised version, e.g. "2.2.0" — the leading "v" of the tag is dropped.
+  /// Normalised version, e.g. "2.2.0", the leading "v" of the tag is dropped.
   final String version;
   final String name;
   final String notes;
@@ -60,6 +60,16 @@ class PlatformClient {
     }
   }
 
+  /// CPU ABIs this device runs, most preferred first (e.g. arm64-v8a).
+  Future<List<String>> supportedAbis() async {
+    try {
+      final info = await _channel.invokeMethod<Map>('getAppVersion');
+      return ((info?['abis'] as List?) ?? const []).cast<String>();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   Future<bool> canInstallPackages() async {
     try {
       return await _channel.invokeMethod<bool>('canInstallPackages') ?? false;
@@ -90,7 +100,7 @@ class PlatformClient {
 
 /// Checks GitHub releases for a newer build, and downloads it on request.
 ///
-/// The check is deliberately cheap and unauthenticated — one call to the
+/// The check is deliberately cheap and unauthenticated, one call to the
 /// public releases endpoint per app start, suppressed entirely while the user
 /// has snoozed updates for the day.
 class UpdateService {
@@ -129,14 +139,14 @@ class UpdateService {
   }
 
   /// Returns the latest release when it is newer than what is installed,
-  /// otherwise null. Never throws — a failed check is silent.
+  /// otherwise null. Never throws, a failed check is silent.
   ///
   /// Two comparison strategies, because a release tag is not always a version:
   ///
   /// * When both the tag and the installed `versionName` look like versions
   ///   ("v2.3.0" against "2.1.0"), they are compared numerically.
-  /// * Otherwise — this project currently tags by date, e.g. "v2026-07-29-19"
-  ///   — a numeric comparison would be meaningless and would flag an update on
+  /// * Otherwise (older date tags such as "v2026-07-29-19") a numeric
+  ///   comparison would be meaningless and would flag an update on
   ///   every launch forever. Instead the newest tag is compared with the last
   ///   one this install has seen, which is seeded silently on first run so the
   ///   app never nags about a release the user may already be running.
@@ -198,25 +208,40 @@ class UpdateService {
       },
     ).timeout(const Duration(seconds: 12));
     if (response.statusCode != 200) return null;
-    return parseRelease(response.body);
+    return parseRelease(response.body, abis: await _platform.supportedAbis());
   }
 
-  /// Parses GitHub's release JSON, picking the first `.apk` asset if present.
-  static AppRelease? parseRelease(String body) {
+  /// Parses GitHub's release JSON and picks the APK for this device.
+  ///
+  /// Releases ship one APK per ABI (`Waymock-<version>-arm64-v8a.apk`, ...)
+  /// plus a universal one. The first of [abis] (most preferred first) that
+  /// has a matching asset wins, then the universal APK, then any APK.
+  static AppRelease? parseRelease(String body, {List<String> abis = const []}) {
     final json = jsonDecode(body) as Map<String, dynamic>;
     if (json['draft'] == true) return null;
     final tag = (json['tag_name'] as String?) ?? '';
     if (tag.isEmpty) return null;
 
-    Map<String, dynamic>? apk;
-    for (final asset in (json['assets'] as List?) ?? const []) {
-      final map = asset as Map<String, dynamic>;
-      final name = (map['name'] as String?) ?? '';
-      if (name.toLowerCase().endsWith('.apk')) {
-        apk = map;
-        break;
+    final apks = [
+      for (final asset in (json['assets'] as List?) ?? const [])
+        if (((asset as Map<String, dynamic>)['name'] as String? ?? '')
+            .toLowerCase()
+            .endsWith('.apk'))
+          asset,
+    ];
+    Map<String, dynamic>? pick(bool Function(String name) test) {
+      for (final asset in apks) {
+        if (test((asset['name'] as String).toLowerCase())) return asset;
       }
+      return null;
     }
+
+    Map<String, dynamic>? apk;
+    for (final abi in abis) {
+      apk ??= pick((name) => name.endsWith('-${abi.toLowerCase()}.apk'));
+    }
+    apk ??= pick((name) => name.contains('universal'));
+    apk ??= apks.isEmpty ? null : apks.first;
 
     return AppRelease(
       tag: tag,
@@ -310,7 +335,7 @@ class UpdateService {
     return file.path;
   }
 
-  /// Removes previously downloaded APKs — they are only needed until the
+  /// Removes previously downloaded APKs, they are only needed until the
   /// install completes.
   Future<void> cleanUpDownloads() async {
     try {

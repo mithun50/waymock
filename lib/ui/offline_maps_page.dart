@@ -10,8 +10,8 @@ import 'package:provider/provider.dart';
 
 /// Manages map tiles stored on the device.
 ///
-/// Areas are added one at a time — a searched city, state or country, a saved
-/// location, or the corridor of a route already simulated — and listed as a
+/// Areas are added one at a time (a searched city, state or country, a saved
+/// location, or the corridor of a route already simulated) and listed as a
 /// country → state → district → city tree that can be pruned at any level.
 class OfflineMapsPage extends StatefulWidget {
   const OfflineMapsPage({super.key});
@@ -340,7 +340,7 @@ class _OfflineMapsPageState extends State<OfflineMapsPage> {
     );
   }
 
-  /// Shows what the download will cost before starting it — the point where
+  /// Shows what the download will cost before starting it, the point where
   /// "don't download the entire map" is actually enforced.
   Future<void> _confirmAndDownload(
     AppState appState, {

@@ -69,6 +69,8 @@ Stop from the app, the notification, a tile or a widget.
 ## Installation
 
 Download the latest APK from [Releases](https://github.com/mithun50/waymock/releases).
+Most phones need the `arm64-v8a` APK; the `universal` one works everywhere but is larger.
+After that, Waymock updates itself.
 
 ### Build from source
 

@@ -39,4 +39,6 @@ First release as Waymock.
 - Route widget map downloads run off the location push loop
 
 ### Build
+- Releases ship one APK per CPU type, a universal APK, and an AAB for Google Play; the updater picks the right APK
+- R8 code and resource shrinking, and Dart obfuscation, for much smaller downloads
 - Gradle 9.5, Android Gradle Plugin 9.3.1, Kotlin 2.4.20, Java 17 target

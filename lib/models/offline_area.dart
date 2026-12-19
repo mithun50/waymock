@@ -13,8 +13,8 @@ extension AreaLevelInfo on AreaLevel {
         AreaLevel.spot => 'Area',
       };
 
-  /// Zoom range downloaded for this level. Bigger areas stop at coarser zooms
-  /// — a whole country at street zoom would be millions of tiles.
+  /// Zoom range downloaded for this level. Bigger areas stop at coarser zooms.
+  /// A whole country at street zoom would be millions of tiles.
   (double, double) get zoomRange => switch (this) {
         AreaLevel.country => (3, 8),
         AreaLevel.state => (5, 10),
@@ -48,7 +48,7 @@ class OfflineArea {
     this.styleUrl = '',
   });
 
-  /// The MapLibre offline region id — the handle used to delete it.
+  /// The MapLibre offline region id, the handle used to delete it.
   final int id;
   final String name;
   final AreaLevel level;
@@ -109,7 +109,7 @@ class AreaNode {
   final List<AreaNode> children = [];
   final List<OfflineArea> areas = [];
 
-  /// Every area at or under this node — what deleting the node removes.
+  /// Every area at or under this node, what deleting the node removes.
   List<OfflineArea> get allAreas => [
         ...areas,
         for (final child in children) ...child.allAreas,
